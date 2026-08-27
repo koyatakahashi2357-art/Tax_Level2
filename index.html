@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>消費税分類判定トレーナー</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .slide-up { animation: slideUp 0.3s ease-out forwards; }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
+
+    <header class="bg-indigo-600 text-white shadow-md">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-500 p-2 rounded-lg text-xl shadow-inner">
+                    <i class="fa-solid fa-receipt"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">消費税分類判定トレーナー</h1>
+                </div>
+            </div>
+            <div id="score-badge" class="hidden bg-indigo-700 px-3 py-1.5 rounded-full text-sm font-semibold border border-indigo-400">
+                正解数: <span id="header-score">0</span> / 10
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-3xl w-full mx-auto px-4 py-8 flex-grow flex flex-col justify-center">
+
+        <!-- Welcome / Start Screen -->
+        <div id="start-screen" class="bg-white rounded-2xl shadow-xl p-8 border border-slate-100 text-center slide-up">
+            <div class="w-20 h-20 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-6 text-3xl shadow-inner">
+                <i class="fa-solid fa-file-invoice-dollar"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-slate-900 mb-3">消費税判定クイズ</h2>
+            <p class="text-slate-600 mb-6 max-w-lg mx-auto text-sm leading-relaxed">
+                。正確な消費税区分を見極めてスコア100点を目指しましょう！
+            </p>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-xl mx-auto mb-8 text-left text-xs text-slate-600 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <div class="flex items-center space-x-2"><span class="w-3 h-3 bg-blue-500 rounded-full inline-block flex-shrink-0"></span><span><strong>10%</strong>: 標準税率</span></div>
+                <div class="flex items-center space-x-2"><span class="w-3 h-3 bg-emerald-500 rounded-full inline-block flex-shrink-0"></span><span><strong>軽8%</strong>: 軽減税率</span></div>
+                <div class="flex items-center space-x-2"><span class="w-3 h-3 bg-amber-500 rounded-full inline-block flex-shrink-0"></span><span><strong>非課税</strong>: 土地・保険等</span></div>
+                <div class="flex items-center space-x-2"><span class="w-3 h-3 bg-purple-500 rounded-full inline-block flex-shrink-0"></span><span><strong>不課税</strong>: 海外・寄付等</span></div>
+            </div>
+
+            <button onclick="startGame()" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold px-8 py-3.5 rounded-xl shadow-lg shadow-indigo-200 transition-all text-base cursor-pointer">
+                <i class="fa-solid fa-play mr-2"></i>ゲームをスタートする
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden space-y-6 slide-up">
+            <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-200 flex justify-between items-center">
+                <div>
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Question</span>
+                    <div class="text-lg font-bold text-slate-800"><span id="current-q">1</span> <span class="text-sm font-normal text-slate-500">/ 10</span></div>
+                </div>
+                <div class="w-1/2 bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                    <div id="progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-300" style="width: 10%"></div>
+                </div>
+                <div class="text-right">
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Current Score</span>
+                    <div class="text-lg font-bold text-indigo-600" id="live-score">0 pt</div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-xl p-6 md:p-8 border border-slate-100">
+                <div class="inline-block bg-indigo-50 text-indigo-700 text-xs font-semibold px-3 py-1 rounded-full mb-4">取引問題</div>
+                
+                <div class="mb-6">
+                    <h3 class="text-xs text-slate-400 font-medium uppercase tracking-wider mb-1">取引内容</h3>
+                    <p id="item-text" class="text-xl md:text-2xl font-bold text-slate-900 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <!-- Dynamic Item Text -->
+                    </p>
+                </div>
+
+                <div class="space-y-3">
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">正しい消費税区分を選択してください</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <button onclick="handleAnswer('10%')" class="choice-btn group flex items-center justify-between p-4 rounded-xl border-2 border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 transition-all text-left">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm group-hover:bg-blue-600 group-hover:text-white transition-colors">10%</div>
+                                <div>
+                                    <div class="font-bold text-slate-800">課税 10%</div>
+                                    <div class="text-xs text-slate-500">標準税率</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-slate-300 group-hover:text-blue-500"></i>
+                        </button>
+
+                        <button onclick="handleAnswer('軽8%')" class="choice-btn group flex items-center justify-between p-4 rounded-xl border-2 border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/50 transition-all text-left">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-sm group-hover:bg-emerald-600 group-hover:text-white transition-colors">8%</div>
+                                <div>
+                                    <div class="font-bold text-slate-800">軽減 8%</div>
+                                    <div class="text-xs text-slate-500">飲食料品等</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-slate-300 group-hover:text-emerald-500"></i>
+                        </button>
+
+                        <button onclick="handleAnswer('非課税')" class="choice-btn group flex items-center justify-between p-4 rounded-xl border-2 border-slate-200 hover:border-amber-500 hover:bg-amber-50/50 transition-all text-left">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center font-bold text-sm group-hover:bg-amber-600 group-hover:text-white transition-colors">非</div>
+                                <div>
+                                    <div class="font-bold text-slate-800">非課税</div>
+                                    <div class="text-xs text-slate-500">土地・保険・医療等</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-slate-300 group-hover:text-amber-500"></i>
+                        </button>
+
+                        <button onclick="handleAnswer('不課税')" class="choice-btn group flex items-center justify-between p-4 rounded-xl border-2 border-slate-200 hover:border-purple-500 hover:bg-purple-50/50 transition-all text-left">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center font-bold text-sm group-hover:bg-purple-600 group-hover:text-white transition-colors">不</div>
+                                <div>
+                                    <div class="font-bold text-slate-800">不課税（対象外）</div>
+                                    <div class="text-xs text-slate-500">海外取引・寄付・祝儀等</div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-slate-300 group-hover:text-purple-500"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feedback Modal -->
+        <div id="feedback-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 text-center slide-up border border-slate-100">
+                <div id="feedback-icon" class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl"></div>
+                <h3 id="feedback-title" class="text-xl font-bold mb-2">正解！</h3>
+                <p id="feedback-message" class="text-sm text-slate-600 mb-6 bg-slate-50 p-4 rounded-xl border border-slate-100 text-left leading-relaxed"></p>
+                <button onclick="nextQuestion()" class="w-full bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold py-3 rounded-xl shadow-md transition-all">
+                    次へ進む <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Completion Screen -->
+        <div id="result-screen" class="hidden bg-white rounded-2xl shadow-xl p-8 border border-slate-100 text-center slide-up">
+            <div class="w-20 h-20 bg-amber-50 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-6 text-3xl shadow-inner">
+                <i class="fa-solid fa-trophy"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-slate-900 mb-2">チャレンジ終了！</h2>
+            <p class="text-slate-500 mb-6 text-sm">データベースに基づく判定結果</p>
+            
+            <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-6 mb-6">
+                <div class="text-xs text-indigo-500 font-semibold uppercase tracking-wider mb-1">最終スコア</div>
+                <div class="text-4xl font-extrabold text-indigo-600"><span id="final-score">0</span> <span class="text-xl font-normal text-slate-500">/ 100 pt</span></div>
+                <div id="result-comment" class="mt-3 text-sm text-slate-700 font-medium">素晴らしい結果です！</div>
+            </div>
+
+            <div class="mb-8 text-left">
+                <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">回答履歴と解説の確認</h4>
+                <div id="history-list" class="space-y-2 max-h-60 overflow-y-auto pr-1 text-xs"></div>
+            </div>
+
+            <div class="flex space-x-3">
+                <button onclick="restartGame()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold py-3.5 rounded-xl shadow-lg shadow-indigo-200 transition-all text-sm">
+                    <i class="fa-solid fa-rotate-right mr-2"></i>もう一度挑戦する
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="text-center py-6 text-xs text-slate-400">
+        消費税分類判定トレーナー &copy; 2026 Accounting Practice Game
+    </footer>
+
+    <script>
+        const embeddedCSVData = `ID,項目,税区分,理由
+1,レストラン内のパスタを食べる,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+2,店内のコーヒーを飲む,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+3,フードコートでの飲食,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+4,ホテルの朝食ビュッフェ,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+5,店内飲食の寿司,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+6,缶ビール購入,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+7,日本酒購入,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+8,ワイン購入,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+9,本みりん購入,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+10,医薬品の栄養ドリンク購入,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+11,風邪薬を買う,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+12,化粧品を買う,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+13,衣料品を買う,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+14,家具を買う,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+15,家電を買う,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+16,電子書籍を買う,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+17,単発売りの新聞を買う,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+18,週1回発行の定期購読新聞を買う,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+19,美容院で施術してもらう,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+20,ホテル宿泊料,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+21,駐車場利用料,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+22,映画館で映画を見る,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+23,スポーツジムの会費,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+24,宅配料金,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+25,車の修理代,10%,飲食料品でも外食・酒類は軽減税率の対象外です。
+26,持ち帰り弁当,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+27,精米を購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+28,ペットボトルの緑茶を購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+29,ミネラルウォーターを購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+30,牛乳を購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+31,食パンを購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+32,生鮮野菜を購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+33,生鮮果物を購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+34,牛肉を購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+35,鮮魚を購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+36,卵を購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+37,チーズを購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+38,菓子を購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+39,アイスクリームを購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+40,冷凍食品を購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+41,レトルトカレーを購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+42,調味料を購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+43,健康食品を購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+44,食品扱いのサプリメントを購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+45,飲むヨーグルトを購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+46,持ち帰りピザを購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+47,テイクアウトコーヒーを購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+48,学校給食用食材を購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+49,週2回発行の定期購読新聞を購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+50,週6回発行の定期購読新聞を購入する,軽8%,酒類・外食を除く飲食料品と定期購読の新聞は軽減税率です。
+51,従業員への給与,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+52,役員への給与,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+53,賞与,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+54,退職金,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+55,寄附金,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+56,祝金,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+57,見舞金,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+58,無償の試供品を提供してもらう,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+59,無償の見本品を提供してもらう,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+60,保険金を受領する,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+61,共済金を受領する,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+62,株式配当金をもらう,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+63,出資分配金をもらう,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+64,損害賠償金をもらう,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+65,違約金を支払う,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+66,国外で商品を販売する,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+67,国外でサービスを提供する,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+68,海外支店からの配当をもらう,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+69,資本金の払込み,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+70,貸付元本の回収,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+71,預金の預入れ,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+72,借入金の受取り,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+73,現物出資,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+74,無償の贈与（店頭取引）,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+75,寄附型クラウドファンディング支援金,不課税,国内で事業者が対価を得て行う資産の譲渡等に当たらないため、課税対象外です。
+76,土地の売買,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+77,土地の通常の貸付け,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+78,住宅の家賃（長期）,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+79,居住用マンションの賃貸,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+80,預金利子を受け取る,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+81,貸付金利子を受け取る,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+82,生命保険料を受け取る,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+83,火災保険料を受け取る,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+84,株式の譲渡,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+85,国債の譲渡,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+86,商品券の譲渡,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+87,プリペイドカードの譲渡,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+88,郵便切手の販売（郵便局等）,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+89,印紙の販売（指定場所）,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+90,住民票の交付手数料,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+91,健康保険適用の診療を受ける,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+92,介護保険サービスを受ける,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+93,社会福祉事業の利用料,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+94,助産に係る費用,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+95,火葬料,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+96,埋葬料,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+97,一定の障害者用物品を買う,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+98,学校の授業料を支払う,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+99,教科用図書を買う,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。
+100,パスポート発給手数料,非課税,国内取引ではあるものの、法律上、消費税を課さない取引として定められています。`;
+
+        let masterDataset = [];
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let userAnswersHistory = [];
+
+        window.onload = function() {
+            parseEmbeddedCSV(embeddedCSVData);
+        };
+
+        function parseEmbeddedCSV(csvText) {
+            const lines = csvText.split(/\r\n|\n/);
+            const parsedData = [];
+
+            // 2行目 (index = 1) から 101行目 (index = 100) までを対象に抽出
+            const startIndex = 1;
+            const endIndex = Math.min(101, lines.length);
+
+            for (let i = startIndex; i < endIndex; i++) {
+                const line = lines[i] ? lines[i].trim() : '';
+                if (!line) continue;
+
+                const cols = parseCSVLine(line);
+                if (cols.length >= 4) {
+                    const rawTax = cols[2].trim();
+                    let normalizedTax = "10%";
+
+                    if (rawTax === "0.1" || rawTax === "10%") {
+                        normalizedTax = "10%";
+                    } else if (rawTax === "0.08" || rawTax === "軽8%" || rawTax === "8%") {
+                        normalizedTax = "軽8%";
+                    } else if (rawTax === "非課税") {
+                        normalizedTax = "非課税";
+                    } else if (rawTax === "不課税") {
+                        normalizedTax = "不課税";
+                    } else {
+                        normalizedTax = rawTax;
+                    }
+
+                    parsedData.push({
+                        text: cols[1].trim(),
+                        tax: normalizedTax,
+                        reason: cols[3].trim()
+                    });
+                }
+            }
+            masterDataset = parsedData;
+        }
+
+        function parseCSVLine(text) {
+            let result = [];
+            let inQuotes = false;
+            let current = '';
+            for (let i = 0; i < text.length; i++) {
+                let char = text[i];
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current);
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current);
+            return result.map(function(s) { return s.replace(/^"|"$/g, ''); });
+        }
+
+        function startGame() {
+            if (masterDataset.length === 0) return;
+
+            const shuffled = [...masterDataset].sort(function() { return 0.5 - Math.random(); });
+            currentQuestions = shuffled.slice(0, Math.min(10, shuffled.length));
+            currentIndex = 0;
+            score = 0;
+            userAnswersHistory = [];
+
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            document.getElementById('score-badge').classList.remove('hidden');
+
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = currentQuestions[currentIndex];
+            document.getElementById('current-q').textContent = currentIndex + 1;
+            document.getElementById('progress-bar').style.width = (((currentIndex + 1) / currentQuestions.length) * 100) + '%';
+            document.getElementById('live-score').textContent = score + ' pt';
+            document.getElementById('header-score').textContent = Math.round(score / 10);
+            document.getElementById('item-text').textContent = q.text;
+        }
+
+        function handleAnswer(selectedTax) {
+            const q = currentQuestions[currentIndex];
+            const isCorrect = (selectedTax === q.tax);
+
+            if (isCorrect) {
+                score += 10;
+            }
+
+            userAnswersHistory.push({
+                text: q.text,
+                correctTax: q.tax,
+                selectedTax: selectedTax,
+                isCorrect: isCorrect,
+                reason: q.reason
+            });
+
+            const modal = document.getElementById('feedback-modal');
+            const iconDiv = document.getElementById('feedback-icon');
+            const titleEl = document.getElementById('feedback-title');
+            const msgEl = document.getElementById('feedback-message');
+
+            if (isCorrect) {
+                iconDiv.className = "w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl bg-emerald-100 text-emerald-600";
+                iconDiv.innerHTML = '<i class="fa-solid fa-check"></i>';
+                titleEl.textContent = "正解！";
+                titleEl.className = "text-xl font-bold mb-2 text-emerald-600";
+            } else {
+                iconDiv.className = "w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl bg-rose-100 text-rose-600";
+                iconDiv.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                titleEl.textContent = "不正解...";
+                titleEl.className = "text-xl font-bold mb-2 text-rose-600";
+            }
+
+            msgEl.innerHTML = '<strong>あなたの回答:</strong> <span class="' + (isCorrect ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold') + '">' + selectedTax + '</span><br>' +
+                              '<strong>正解:</strong> <span class="text-indigo-600 font-bold">' + q.tax + '</span><br><br>' +
+                              '<span class="text-slate-500">' + q.reason + '</span>';
+
+            modal.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            document.getElementById('feedback-modal').classList.add('hidden');
+            currentIndex++;
+            if (currentIndex < currentQuestions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('score-badge').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            document.getElementById('final-score').textContent = score;
+
+            let comment = "";
+            if (score === 100) {
+                comment = "パーフェクト！素晴らしい税務知識ですね！";
+            } else if (score >= 70) {
+                comment = "お見事です！実務での判定もバッチリですね。";
+            } else {
+                comment = "お疲れ様でした！解説を読んで理解を深めましょう。";
+            }
+            document.getElementById('result-comment').textContent = comment;
+
+            const historyList = document.getElementById('history-list');
+            historyList.innerHTML = "";
+            userAnswersHistory.forEach(function(item, index) {
+                const div = document.createElement('div');
+                div.className = "p-3 rounded-xl border " + (item.isCorrect ? 'bg-emerald-50/50 border-emerald-100 text-slate-700' : 'bg-rose-50/50 border-rose-100 text-slate-700');
+                div.innerHTML = '<div class="flex justify-between items-start mb-1">' +
+                                '<span class="font-bold text-slate-800">Q' + (index + 1) + '. ' + item.text + '</span>' +
+                                '<span class="px-2 py-0.5 rounded text-[10px] font-bold ' + (item.isCorrect ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700') + '">' +
+                                (item.isCorrect ? '正解' : '不正解') + '</span></div>' +
+                                '<div class="text-slate-500">あなたの回答: <strong class="' + (item.isCorrect ? 'text-emerald-600' : 'text-rose-600') + '">' + item.selectedTax + '</strong> / 正解: <strong class="text-indigo-600">' + item.correctTax + '</strong></div>' +
+                                '<div class="text-slate-400 mt-1 text-[11px]">' + item.reason + '</div>';
+                historyList.appendChild(div);
+            });
+        }
+
+        function restartGame() {
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
